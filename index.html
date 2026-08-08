@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>待ち当て麻雀クイズ</title>
+  <style>
+    :root { --ink:#172429; --paper:#f5f0e4; --green:#0b6554; --gold:#e9b851; --red:#bf4e43; --line:#d8cfbd; --panel:#fffdf7; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--ink); font-family:"Hiragino Sans","Yu Gothic UI",system-ui,sans-serif; background:linear-gradient(120deg,#e6e1d4,#f7f3e9); }
+    .shell { width:min(970px,calc(100% - 32px)); margin:0 auto; padding:44px 0 54px; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:24px; }
+    h1 { margin:0; font-size:clamp(27px,5vw,42px); letter-spacing:.06em; }
+    .subtitle { margin:9px 0 0; color:#627077; font-size:14px; }
+    .score { background:var(--ink); color:#fff; border-radius:12px; padding:12px 17px; min-width:160px; font-size:13px; line-height:1.65; }
+    .score strong { color:#f6d27f; font-size:18px; margin-left:4px; }
+    #historyOpen { padding:4px 9px; min-height:0; margin-left:4px; font-size:12px; border-radius:7px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:20px; box-shadow:0 12px 30px #34403918; padding:clamp(20px,4vw,38px); }
+    .controls { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:13px; border-bottom:1px solid var(--line); padding-bottom:20px; }
+    .mode { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+    select { border:1px solid #aeb7ae; background:#fff; border-radius:8px; padding:9px 30px 9px 10px; color:var(--ink); font:inherit; }
+    .question { padding:27px 0 23px; }
+    h2 { font-size:18px; margin:0 0 17px; letter-spacing:.04em; }
+    .hint { color:#65716e; font-size:13px; margin:0; }
+    .tiles { display:flex; flex-wrap:wrap; gap:7px; align-items:flex-end; }
+    .tile { width:48px; height:65px; border:1px solid #aaa495; border-radius:6px; background:linear-gradient(135deg,#fffef9,#eee8da); box-shadow:1px 2px 2px #28352d30; display:grid; place-items:center; font-family:serif; font-size:31px; font-weight:bold; color:#1c705f; user-select:none; }
+    .tile.honor { color:#273b44; font-family:"Yu Mincho",serif; font-size:28px; }
+    .answers { border-top:1px solid var(--line); padding-top:25px; }
+    .answer-grid { display:grid; gap:11px; }
+    .choice-row { display:flex; flex-wrap:wrap; gap:9px; }
+    button.choice { padding:0; cursor:pointer; transition:transform .12s, background .12s, border-color .12s; }
+    button.choice:hover { transform:translateY(-2px); border-color:var(--green); }
+    button.choice.selected { outline:3px solid var(--gold); outline-offset:0; background:#fff2cc; }
+    button.choice.correct { outline:3px solid #54a786; outline-offset:0; background:#dff5e9; }
+    button.choice.wrong { outline:3px solid #d66a5f; outline-offset:0; background:#ffe3df; }
+    .bamboo { width:36px; height:53px; display:block; }
+    .bamboo .stem { fill:#16815d; stroke:#07543d; stroke-width:1.2; }
+    .bamboo .leaf { fill:#52a979; stroke:#07543d; stroke-width:.7; }
+    .bamboo .red .stem { fill:#cf493d; stroke:#8c241e; }
+    .bamboo .red .leaf { fill:#ea7869; stroke:#8c241e; }
+    .bamboo .one-body { fill:#cf493d; stroke:#8c241e; stroke-width:1.4; }
+    .bamboo .one-wing { fill:#16815d; stroke:#07543d; stroke-width:1; }
+    /* 素材側に牌の枠が描かれているため、65px高に正確に収めて表示する。 */
+    [data-tile-style="irasutoya"] .tile:not(.shape-tile) { width:45.14px; min-width:45.14px; border:0; border-radius:0; background:transparent; box-shadow:none; }
+    [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-9, [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-10, [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-11, [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-12 { width:45.71px; min-width:45.71px; }
+    [data-tile-style="irasutoya"] .shape-tile { border:0; border-radius:0; background:transparent; box-shadow:none; }
+    .irasutoya-face { display:block; width:45.14px; height:65px; background-image:url('irasutoya-souzu.png'); background-size:406.25px 65px; background-position:var(--sprite-x) 0; background-repeat:no-repeat; }
+    .irasutoya-honor { display:block; height:65px; background-repeat:no-repeat; }
+    .irasutoya-wind { width:45.71px; background-image:url('irasutoya-winds.png'); background-size:182.81px 65px; background-position:var(--sprite-x) 0; }
+    .irasutoya-dragon { width:45.14px; background-image:url('irasutoya-dragons.png'); background-size:135.42px 65px; background-position:var(--sprite-x) 0; }
+    [data-tile-style="flat"] .tile { border-radius:2px; box-shadow:none; background:#fff; }
+    [data-tile-style="flat"] .bamboo .stem, [data-tile-style="flat"] .bamboo .leaf { fill:#00775c; stroke:none; }
+    [data-tile-style="flat"] .bamboo .red .stem, [data-tile-style="flat"] .bamboo .red .leaf { fill:#e24c42; }
+    [data-tile-style="flat"] .bamboo .one-body { fill:#e24c42; stroke:none; } [data-tile-style="flat"] .bamboo .one-wing { fill:#00775c; stroke:none; }
+    [data-tile-style="ink"] .tile { border:2px solid #263e48; border-radius:3px; background:#f7f1df; box-shadow:2px 2px 0 #263e48; }
+    [data-tile-style="ink"] .bamboo .stem { fill:#174b74; stroke:#102c47; } [data-tile-style="ink"] .bamboo .leaf { fill:#4c8862; stroke:#102c47; }
+    [data-tile-style="ink"] .bamboo .red .stem { fill:#c63232; stroke:#7d1717; } [data-tile-style="ink"] .bamboo .red .leaf { fill:#dc6960; stroke:#7d1717; }
+    [data-tile-style="classic"] .tile { border-color:#7b5c38; border-radius:8px; background:linear-gradient(135deg,#fff9e9,#dfcda7); box-shadow:2px 3px 4px #573f283d; }
+    [data-tile-style="classic"] .bamboo .stem { fill:#27633e; stroke:#123b23; } [data-tile-style="classic"] .bamboo .leaf { fill:#79a550; stroke:#123b23; }
+    [data-tile-style="vivid"] .tile { border:2px solid #006a59; background:#fff; box-shadow:0 0 0 2px #cceee5; }
+    [data-tile-style="vivid"] .bamboo .stem { fill:#009576; stroke:#005b4c; } [data-tile-style="vivid"] .bamboo .leaf { fill:#7bd7a8; stroke:#005b4c; }
+    [data-tile-style="vivid"] .bamboo .red .stem { fill:#f0443d; stroke:#a51e1a; } [data-tile-style="vivid"] .bamboo .red .leaf { fill:#ff9187; stroke:#a51e1a; }
+    [data-tile-style="navy"] .tile { border-color:#253b59; background:linear-gradient(135deg,#fafcff,#dbe6f3); }
+    [data-tile-style="navy"] .bamboo .stem { fill:#235b9f; stroke:#183c72; } [data-tile-style="navy"] .bamboo .leaf { fill:#4b96b5; stroke:#183c72; }
+    [data-tile-style="navy"] .bamboo .red .stem { fill:#d24048; stroke:#862631; } [data-tile-style="navy"] .bamboo .red .leaf { fill:#eb7780; stroke:#862631; }
+    [data-tile-style="monochrome"] .tile { filter:grayscale(1); border-radius:1px; background:#fff; box-shadow:1px 1px 0 #555; }
+    [data-tile-style="mono-red"] .tile { background:#fff8f4; border-color:#b25046; } [data-tile-style="mono-red"] .bamboo .stem, [data-tile-style="mono-red"] .bamboo .leaf { fill:#b5312b; stroke:#74201c; }
+    [data-tile-style="pastel"] .tile { border-color:#bca2b7; background:linear-gradient(135deg,#fffaff,#efe0ef); border-radius:11px; box-shadow:1px 3px 6px #9b73952b; }
+    [data-tile-style="pastel"] .bamboo .stem { fill:#5c9b82; stroke:#3f7561; } [data-tile-style="pastel"] .bamboo .leaf { fill:#a3d3ac; stroke:#3f7561; }
+    [data-tile-style="pastel"] .bamboo .red .stem { fill:#d66a73; stroke:#a34850; } [data-tile-style="pastel"] .bamboo .red .leaf { fill:#f0a3a7; stroke:#a34850; }
+    .kanji-face, .number-face, .corner-face, .stroke-face { font-family:"Yu Mincho",serif; font-weight:800; line-height:1; }
+    .kanji-face { color:#174b74; font-size:32px; } .number-face { color:#087052; font-family:Georgia,serif; font-size:34px; } .number-face small { display:block; font:10px system-ui; letter-spacing:.12em; text-align:center; margin-top:2px; color:#354d50; }
+    .corner-face { height:51px; width:34px; position:relative; color:#205d47; } .corner-face i { position:absolute; top:0; left:0; font-style:normal; font-size:14px; } .corner-face b { position:absolute; right:0; bottom:0; font-size:27px; }
+    .stroke-face { color:#222; font-family:monospace; font-size:15px; letter-spacing:-5px; writing-mode:vertical-rl; transform:rotate(180deg); }
+    [data-tile-style="mono-red"] .kanji-face { color:#b5312b; } [data-tile-style="number"] .number-face { color:#087052; } [data-tile-style="number"] .tile.index-4 .number-face { color:#c63d39; }
+    .actions { margin-top:25px; display:flex; align-items:center; gap:13px; flex-wrap:wrap; }
+    .primary, .secondary { border:0; border-radius:10px; padding:12px 20px; cursor:pointer; font-weight:800; font:inherit; }
+    .primary { background:var(--green); color:#fff; box-shadow:0 4px 0 #084c40; }
+    .primary:active { transform:translateY(3px); box-shadow:0 1px 0 #084c40; }
+    .secondary { background:#e9e4d7; color:var(--ink); }
+    #message { font-weight:800; font-size:15px; }
+    #message.ok { color:#197654; } #message.no { color:var(--red); }
+    .explanation { display:none; margin-top:23px; padding:17px 19px; border-radius:11px; background:#edf4ef; border-left:5px solid var(--green); line-height:1.7; }
+    .explanation.show { display:block; }
+    .explanation .tiles { margin-top:10px; }
+    .shape-list { display:grid; gap:14px; margin-top:16px; padding:14px 0 5px; border-top:1px solid #bfd5c9; overflow:visible; }
+    .shape-line { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; width:100%; }
+    .shape-wait { position:relative; display:flex; align-items:center; gap:6px; margin-right:10px; font-weight:800; color:#17644f; white-space:nowrap; }
+    .shape-wait::after { content:""; position:absolute; right:-5px; top:0; bottom:0; width:2px; background:#87ad9b; }
+    .history-panel { margin-top:20px; padding:25px; background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:0 12px 30px #34403918; }
+    .history-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .history-head h2 { margin:0; }
+    .history-controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .history-check { font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; }
+    .history-list { display:grid; gap:10px; margin-top:18px; }
+    .history-item { border:1px solid var(--line); border-radius:11px; background:#fffdf7; overflow:hidden; }
+    .history-item summary { cursor:pointer; display:flex; align-items:center; gap:10px; padding:12px 14px; font-weight:800; }
+    .history-item[open] summary { border-bottom:1px solid var(--line); }
+    .history-status { font-size:12px; padding:3px 7px; border-radius:999px; }
+    .history-status.ok { background:#dff5e9; color:#17644f; } .history-status.no { background:#ffe3df; color:#9c3930; }
+    .history-time { color:#74807b; font-size:12px; font-weight:400; margin-left:auto; }
+    .history-content { padding:13px 14px 15px; display:grid; gap:10px; }
+    .history-label { font-size:12px; color:#66736f; font-weight:800; }
+    .history-content .tiles { gap:4px; }
+    .empty-history { color:#71807a; text-align:center; padding:24px 10px; }
+    .shape-arrow { font-size:22px; color:#4f7768; }
+    .shape-hand { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:0; }
+    .shape-group { display:flex; gap:1px; align-items:center; }
+    .shape-group + .shape-group { margin-left:6px; }
+    .shape-group.pair { padding-right:7px; margin-right:1px; }
+    .shape-tile { width:34px; height:49px; min-width:34px; overflow:visible; font-size:22px; }
+    .shape-tile > * { transform:scale(.7385); transform-origin:center; }
+    .shape-tile.honor { font-size:22px; }
+    footer { color:#78817d; font-size:12px; text-align:center; margin-top:22px; }
+    @media (max-width:580px) {
+      .shell { width:min(100% - 20px,970px); padding:20px 0 32px; }
+      header { align-items:flex-start; flex-direction:column; margin-bottom:16px; }
+      .card { padding:18px 14px; border-radius:15px; }
+      .controls { align-items:stretch; flex-direction:column; gap:10px; padding-bottom:16px; }
+      .mode { justify-content:space-between; }
+      .mode select { width:67%; min-height:42px; }
+      #newTop { width:100%; min-height:44px; }
+      .question { padding:21px 0 18px; }
+      h2 { font-size:16px; line-height:1.55; margin-bottom:12px; }
+      .tiles { gap:4px; }
+      .question #hand { flex-wrap:nowrap; gap:2px; overflow:visible; padding:0; margin:0; }
+      .question #hand .tile { width:var(--hand-tile-width); min-width:var(--hand-tile-width); height:var(--hand-tile-height); }
+      .tile { width:39px; height:55px; font-size:26px; }
+      .tile.honor { font-size:23px; }
+      /* 55px高での素材の実寸に枠を合わせ、選択枠と牌面を揃える。 */
+      [data-tile-style="irasutoya"] .tile:not(.shape-tile) { width:38.19px; min-width:38.19px; height:55px; }
+      [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-9, [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-10, [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-11, [data-tile-style="irasutoya"] .tile:not(.shape-tile).index-12 { width:38.67px; min-width:38.67px; }
+      [data-tile-style="irasutoya"] .tile:not(.shape-tile) { position:relative; display:block; }
+      [data-tile-style="irasutoya"] .tile:not(.shape-tile) .irasutoya-face, [data-tile-style="irasutoya"] .tile:not(.shape-tile) .irasutoya-honor { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.84615); transform-origin:center; }
+      .question #hand .tile:not(.shape-tile) .irasutoya-face, .question #hand .tile:not(.shape-tile) .irasutoya-honor { transform:translate(-50%,-50%) scale(var(--hand-tile-scale)); }
+      .answer-grid { gap:8px; }
+      .choice-row { gap:2px; justify-content:flex-start; flex-wrap:nowrap; overflow:visible; }
+      #choices .choice-row .tile { width:var(--row-tile-width); min-width:var(--row-tile-width); height:var(--row-tile-height); }
+      #choices .choice-row .tile:not(.shape-tile) .irasutoya-face, #choices .choice-row .tile:not(.shape-tile) .irasutoya-honor { transform:translate(-50%,-50%) scale(var(--row-tile-scale)); }
+      .actions { align-items:stretch; gap:10px; }
+      .primary, .secondary { min-height:46px; }
+      #answer, #next { flex:1; }
+      #message { width:100%; text-align:center; }
+      .score { width:100%; }
+      .explanation { margin-top:18px; padding:14px 12px; }
+      .history-panel { padding:18px 14px; border-radius:15px; }
+      .history-head { align-items:flex-start; }
+      .history-controls { width:100%; justify-content:space-between; }
+      .history-item summary { padding:11px 10px; }
+      .history-time { font-size:11px; }
+      .history-tiles { flex-wrap:nowrap; gap:2px !important; overflow:visible; }
+      #historyList .history-tiles .tile { width:var(--history-tile-width); min-width:var(--history-tile-width); height:var(--history-tile-height); }
+      #historyList .history-tiles .tile:not(.shape-tile) .irasutoya-face, #historyList .history-tiles .tile:not(.shape-tile) .irasutoya-honor { transform:translate(-50%,-50%) scale(var(--history-tile-scale)); }
+      .shape-list { margin-right:0; padding-right:0; overflow:visible; }
+      .shape-line { gap:2px; min-width:0; }
+      .shape-wait { margin-right:8px; }
+      .shape-hand { gap:2px; }
+      .shape-group { gap:0; }
+      .shape-group + .shape-group { margin-left:3px; }
+      .shape-group.pair { padding-right:3px; }
+      .shape-line .shape-tile { width:var(--result-tile-width); min-width:var(--result-tile-width); height:var(--result-tile-height); }
+      [data-tile-style="irasutoya"] .shape-line .shape-tile { position:relative; display:block; }
+      [data-tile-style="irasutoya"] .shape-line .shape-tile .irasutoya-face, [data-tile-style="irasutoya"] .shape-line .shape-tile .irasutoya-honor { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(var(--result-tile-scale)); transform-origin:center; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div><h1>待ち当て麻雀クイズ</h1><p class="subtitle">13枚の手牌を見て、候補牌から和了できる牌をすべて選びましょう。</p></div>
+      <div class="score">出題 <strong id="played">0</strong> 問　正解 <strong id="correct">0</strong><br>正答率 <strong id="rate">—</strong>　<button class="secondary" id="historyOpen">履歴</button></div>
+    </header>
+    <section class="card">
+      <div class="controls"><label class="mode">牌の種類 <select id="mode"><option value="sou">索子のみ</option><option value="souHonor">索子＋字牌</option></select></label><button class="secondary" id="newTop">問題を作り直す</button></div>
+      <div class="question"><h2>この手牌の待ちを、漏れなく選択してください</h2><div id="hand" class="tiles" aria-label="手牌"></div></div>
+      <div class="answers"><p class="hint">候補牌を選択（複数可）</p><div id="choices" class="answer-grid"></div><div class="actions"><button class="primary" id="answer">回答する</button><button class="secondary" id="next" hidden>次の問題</button><span id="message" aria-live="polite"></span></div><div id="explanation" class="explanation"></div></div>
+    </section>
+    <section class="history-panel" id="historyPanel" hidden>
+      <div class="history-head"><h2>問題履歴</h2><div class="history-controls"><label class="history-check"><input type="checkbox" id="incorrectOnly"> 不正解のみ</label><button class="secondary" id="historyClear">履歴を削除</button><button class="secondary" id="historyClose">閉じる</button></div></div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+    <footer>和了形は「4面子1雀頭」で判定します。役の有無は判定対象外です。<br>索子イラスト：<a href="https://www.irasutoya.com/2017/02/blog-post_8.html" target="_blank" rel="noopener">いらすとや</a></footer>
+  </main>
+  <script>
+    const labels = ['1索','2索','3索','4索','5索','6索','7索','8索','9索','東','南','西','北','白','發','中'];
+    const chars = ['','','','','','','','','','東','南','西','北','白','發','中'];
+    const state = { hand:[], waits:[], selected:new Set(), resolved:false, played:0, correct:0 };
+    const HISTORY_KEY='mahjong-waits-quiz-history-v1';
+    const $ = id => document.getElementById(id);
+    const allowed = () => $('mode').value === 'sou' ? [...Array(9).keys()] : [...Array(16).keys()];
+    function sortTiles(a,b) { return a-b; }
+    const pipSpots = {
+      2:[[18,12],[18,39]], 3:[[18,10],[18,26],[18,42]], 4:[[9,13],[27,13],[9,39],[27,39]],
+      5:[[9,12],[27,12],[18,26],[9,40],[27,40]], 6:[[9,9],[27,9],[9,26],[27,26],[9,43],[27,43]],
+      7:[[9,9],[27,9],[18,19],[9,29],[27,29],[9,44],[27,44]], 8:[[9,8],[27,8],[9,20],[27,20],[9,34],[27,34],[9,46],[27,46]],
+      9:[[9,8],[18,8],[27,8],[9,26],[18,26],[27,26],[9,44],[18,44],[27,44]]
+    };
+    function bambooPip(x,y,red=false) { return `<g class="${red?'red':''}" transform="translate(${x} ${y})"><rect class="stem" x="-2" y="-6" width="4" height="12" rx="1.5"/><path class="leaf" d="M-2,-4 C-9,-7 -8,-1 -2,0Z"/><path class="leaf" d="M2,4 C9,7 8,1 2,0Z"/></g>`; }
+    const kanjiNumbers=['一','二','三','四','五','六','七','八','九'];
+    function regularBamboo(n, extra='') { if(n===1) return `<svg class="bamboo ${extra}" viewBox="0 0 36 53" aria-hidden="true"><path class="one-wing" d="M17 27 C3 22,4 9,15 15 C12 5,26 5,22 16 C34 10,34 24,20 27Z"/><path class="one-body" d="M18 15 C26 20,24 34,18 43 C12 34,10 20,18 15Z"/><circle fill="#fff4df" cx="20" cy="20" r="1.5"/></svg>`; const spots=pipSpots[n]; return `<svg class="bamboo ${extra}" viewBox="0 0 36 53" aria-hidden="true">${spots.map(([x,y],i)=>bambooPip(x,y,n===5&&i===2)).join('')}</svg>`; }
+    function dotFace(n, shape='circle') { const spots=pipSpots[n]||[[18,26]]; return `<svg class="bamboo" viewBox="0 0 36 53" aria-hidden="true">${spots.map(([x,y],i)=>`<${shape==='diamond'?'rect':'circle'} ${shape==='diamond'?`x="${x-4}" y="${y-4}" width="8" height="8" transform="rotate(45 ${x} ${y})"`:`cx="${x}" cy="${y}" r="4.2"`} fill="${n===5&&i===2?'#d94841':'#16815d'}"/>`).join('')}</svg>`; }
+    function leafFace(n) { const spots=pipSpots[n]||[[18,26]]; return `<svg class="bamboo" viewBox="0 0 36 53" aria-hidden="true">${spots.map(([x,y],i)=>`<path d="M${x},${y+5} C${x-9},${y-1} ${x-4},${y-10} ${x},${y-3} C${x+5},${y-10} ${x+9},${y-1} ${x},${y+5}Z" fill="${n===5&&i===2?'#d66a73':'#5c9b82'}"/>`).join('')}</svg>`; }
+    function bambooFace(n) { const design=$('tileStyle')?.value||'irasutoya'; if(design==='irasutoya') return `<span class="irasutoya-face" style="--sprite-x:${-(n-1)*(406.25/9)}px" aria-hidden="true"></span>`; if(design==='ink') return `<span class="kanji-face">${kanjiNumbers[n-1]}</span>`; if(design==='classic') return `<span class="corner-face"><i>${n}</i><b>索</b></span>`; if(design==='vivid') return dotFace(n); if(design==='navy') return dotFace(n,'diamond'); if(design==='monochrome') return `<span class="stroke-face">${'┃'.repeat(n)}</span>`; if(design==='mono-red') return `<span class="kanji-face">${kanjiNumbers[n-1]}</span>`; if(design==='pastel') return leafFace(n); if(design==='number') return `<span class="number-face">${n}<small>索</small></span>`; return regularBamboo(n,design==='flat'?'flat-bamboo':''); }
+    function honorFace(id) { const design=$('tileStyle')?.value||'irasutoya';if(design!=='irasutoya') return chars[id]; if(id<13) return `<span class="irasutoya-honor irasutoya-wind" style="--sprite-x:${-(id-9)*(182.8125/4)}px" aria-hidden="true"></span>`; return `<span class="irasutoya-honor irasutoya-dragon" style="--sprite-x:${-(id-13)*(135.4167/3)}px" aria-hidden="true"></span>`; }
+    function faceForTile(id) { return id<9 ? bambooFace(id+1) : honorFace(id); }
+    function tile(id, button=false) { const el=document.createElement(button?'button':'div'); el.className='tile index-'+id+(id>8?' honor':'')+(button?' choice':''); el.dataset.number=id<9?id+1:''; el.dataset.tileId=id; el.innerHTML=faceForTile(id); el.title=labels[id]; el.setAttribute('aria-label',labels[id]); if(button){ el.type='button'; el.dataset.id=id; } return el; }
+    function isWin(counts) {
+      if (counts.reduce((a,b)=>a+b,0)!==14) return false;
+      for(let p=0;p<counts.length;p++) if(counts[p]>=2) { counts[p]-=2; if(canMeld(counts)) { counts[p]+=2; return true; } counts[p]+=2; }
+      return false;
+    }
+    function canMeld(c) {
+      let first=c.findIndex(x=>x); if(first===-1) return true;
+      if(c[first]>=3){ c[first]-=3; if(canMeld(c)){c[first]+=3;return true;} c[first]+=3; }
+      if(first<7 && c[first+1] && c[first+2]) { c[first]--;c[first+1]--;c[first+2]--; if(canMeld(c)){c[first]++;c[first+1]++;c[first+2]++;return true;} c[first]++;c[first+1]++;c[first+2]++; }
+      return false;
+    }
+    function findMelds(c, groups=[]) {
+      const first=c.findIndex(x=>x); if(first===-1) return groups;
+      if(c[first]>=3) { c[first]-=3; const triplet=findMelds(c,[...groups,[first,first,first]]); c[first]+=3; if(triplet) return triplet; }
+      if(first<7 && c[first+1] && c[first+2]) { c[first]--;c[first+1]--;c[first+2]--; const sequence=findMelds(c,[...groups,[first,first+1,first+2]]); c[first]++;c[first+1]++;c[first+2]++; if(sequence) return sequence; }
+      return null;
+    }
+    function findAllMelds(c, groups=[]) {
+      const first=c.findIndex(x=>x); if(first===-1) return [groups]; const results=[];
+      if(c[first]>=3){c[first]-=3;results.push(...findAllMelds(c,[...groups,[first,first,first]]));c[first]+=3;}
+      if(first<7 && c[first+1] && c[first+2]){c[first]--;c[first+1]--;c[first+2]--;results.push(...findAllMelds(c,[...groups,[first,first+1,first+2]]));c[first]++;c[first+1]++;c[first+2]++;}
+      return results;
+    }
+    function winningShape(hand, wait) {
+      const c=Array(16).fill(0); hand.forEach(id=>c[id]++); c[wait]++;
+      let best=null;
+      for(let pair=0;pair<16;pair++) if(c[pair]>=2) { c[pair]-=2; const shapes=findAllMelds(c); c[pair]+=2; shapes.forEach(groups=>{let score=pair===wait?1:-1;let waitPart=pair===wait?{section:'pair'}:null;groups.forEach((group,index)=>{if(!group.includes(wait))return;const sequence=group[0]!==group[1]&&group[1]!==group[2];if(!sequence){if(score<0){score=0;waitPart={section:'group',index};}return;}const isRyanmen=(group[0]===wait&&wait<=5)||(group[2]===wait&&wait>=3);const sequenceScore=isRyanmen?3:2;if(sequenceScore>score){score=sequenceScore;waitPart={section:'group',index};}});if(!best||score>best.score)best={pair:[pair,pair],groups,waitPart,score};}); }
+      return best;
+    }
+    function randomHand() {
+      const pool=allowed();
+      for(let attempt=0;attempt<2000;attempt++) {
+        const c=Array(16).fill(0); const add=id=>{if(c[id]>=4)return false;c[id]++;return true;}; let ok=true;
+        for(let m=0;m<4;m++) { const sequence=Math.random()<.55 && pool.some(x=>x<7); if(sequence){const starts=pool.filter(x=>x<7 && pool.includes(x+1)&&pool.includes(x+2)); const s=starts[Math.floor(Math.random()*starts.length)]; ok&&=add(s)&&add(s+1)&&add(s+2); } else {const id=pool[Math.floor(Math.random()*pool.length)]; ok&&=add(id)&&add(id)&&add(id);} }
+        const pair=pool[Math.floor(Math.random()*pool.length)]; ok&&=add(pair)&&add(pair); if(!ok) continue;
+        const removable=pool.filter(id=>c[id]); const removed=removable[Math.floor(Math.random()*removable.length)]; c[removed]--;
+        const hand=[]; c.forEach((n,id)=>{for(let k=0;k<n;k++)hand.push(id)}); const waits=getWaits(hand,pool);
+        const includesHonor=$('mode').value!=='sou' ? hand.some(id=>id>8) : true;
+        if(includesHonor && waits.length && (attempt>160 || waits.length>1)) return {hand:hand.sort(sortTiles),waits};
+      }
+      return {hand:[0,1,2,3,4,5,6,7,8,0,1,2,3],waits:[1,4,7]};
+    }
+    function getWaits(hand,pool) { const c=Array(16).fill(0);hand.forEach(x=>c[x]++); return pool.filter(id=>{if(c[id]>=4)return false;c[id]++;const yes=isWin(c);c[id]--;return yes;}); }
+    function setHandScale() { const rows=[[$('hand'),13,'hand'],...[...document.querySelectorAll('.choice-row')].map(row=>[row,row.children.length,'row'])];if(window.innerWidth>580){rows.forEach(([row,,name])=>{row.style.removeProperty('--'+name+'-tile-width');row.style.removeProperty('--'+name+'-tile-height');row.style.removeProperty('--'+name+'-tile-scale');});return;}rows.forEach(([row,count,name])=>{const tileWidth=Math.max(13,(row.clientWidth-(count-1)*2)/count);row.style.setProperty('--'+name+'-tile-width',tileWidth+'px');row.style.setProperty('--'+name+'-tile-height',(tileWidth*65/45.14)+'px');row.style.setProperty('--'+name+'-tile-scale',tileWidth/45.14);}); }
+    function candidateTiles() { const sou=[0,1,2,3,4,5,6,7,8];if($('mode').value==='sou')return sou;return [...sou,...new Set(state.hand.filter(id=>id>8))].sort(sortTiles); }
+    function loadHistory() { try { const saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(saved)?saved:[]; } catch { return []; } }
+    function saveHistory(record) { const entries=loadHistory();entries.unshift(record);try { localStorage.setItem(HISTORY_KEY,JSON.stringify(entries.slice(0,200))); } catch {} }
+    function historyTiles(ids) { const row=document.createElement('div');row.className='tiles history-tiles';row.append(...ids.map(id=>tile(id)));return row; }
+    function setHistoryScale() { document.querySelectorAll('.history-tiles').forEach(row=>{if(row.closest('details') && !row.closest('details').open)return;if(window.innerWidth>580){row.style.removeProperty('--history-tile-width');row.style.removeProperty('--history-tile-height');row.style.removeProperty('--history-tile-scale');return;}const count=row.children.length;if(!count)return;const tileWidth=Math.max(13,Math.min(39,(row.clientWidth-(count-1)*2)/count));row.style.setProperty('--history-tile-width',tileWidth+'px');row.style.setProperty('--history-tile-height',(tileWidth*65/45.14)+'px');row.style.setProperty('--history-tile-scale',tileWidth/45.14);}); }
+    function renderHistory() { const list=$('historyList');const incorrectOnly=$('incorrectOnly').checked;const entries=loadHistory().filter(entry=>!incorrectOnly||!entry.correct);if(!entries.length){list.replaceChildren(Object.assign(document.createElement('div'),{className:'empty-history',textContent:'保存された問題はありません。'}));setHistoryScale();return;}list.replaceChildren(...entries.map(entry=>{const item=document.createElement('details');item.className='history-item';const summary=document.createElement('summary');const status=document.createElement('span');status.className='history-status '+(entry.correct?'ok':'no');status.textContent=entry.correct?'正解':'不正解';const mode=document.createElement('span');mode.textContent=entry.mode==='sou'?'索子のみ':'索子＋字牌';const time=document.createElement('time');time.className='history-time';time.textContent=new Date(entry.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});summary.append(status,mode,time);const content=document.createElement('div');content.className='history-content';[['手牌',entry.hand],['自分の選択',entry.selected],['正解の待ち',entry.waits]].forEach(([label,ids])=>{const block=document.createElement('div');const name=document.createElement('div');name.className='history-label';name.textContent=label;block.append(name,historyTiles(ids));content.append(block);});item.append(summary,content);item.addEventListener('toggle',()=>{if(item.open)setHistoryScale();});return item;}));setHistoryScale(); }
+    function render() { $('hand').replaceChildren(...state.hand.map(id=>tile(id)));const row=document.createElement('div');row.className='choice-row';row.append(...candidateTiles().map(id=>{const el=tile(id,true);el.addEventListener('click',()=>choose(id,el));return el;}));$('choices').replaceChildren(row); setHandScale();$('message').textContent='';$('message').className='';$('explanation').className='explanation';$('answer').hidden=false;$('next').hidden=true; }
+    function choose(id,el) { if(state.resolved)return; state.selected.has(id)?state.selected.delete(id):state.selected.add(id);el.classList.toggle('selected',state.selected.has(id)); }
+    function fresh() { const q=randomHand();state.hand=q.hand;state.waits=q.waits;state.selected=new Set();state.resolved=false;render(); }
+    function shapeTile(id) { const el=tile(id);el.classList.add('shape-tile');return el; }
+    function setResultScale() { const list=document.querySelector('.shape-list');if(!list)return;document.querySelectorAll('.shape-line').forEach(line=>{if(window.innerWidth>580){line.style.removeProperty('--result-tile-width');line.style.removeProperty('--result-tile-height');line.style.removeProperty('--result-tile-scale');return;}const tileWidth=Math.max(12,(list.clientWidth-38)/14);line.style.setProperty('--result-tile-width',tileWidth+'px');line.style.setProperty('--result-tile-height',(tileWidth*65/45.14)+'px');line.style.setProperty('--result-tile-scale',tileWidth/45.14);}); }
+    function shapeLine(wait, shape) { const line=document.createElement('div');line.className='shape-line';const label=document.createElement('span');label.className='shape-wait';label.append(shapeTile(wait));const parts=[[...shape.pair],...shape.groups.map(group=>[...group])];const target=shape.waitPart?.section==='pair'?parts[0]:parts[(shape.waitPart?.index??0)+1];const index=target.indexOf(wait);if(index!==-1)target.splice(index,1);const hand=document.createElement('div');hand.className='shape-hand';const pair=document.createElement('div');pair.className='shape-group pair';pair.append(...parts[0].map(id=>shapeTile(id)));hand.append(pair);parts.slice(1).forEach(group=>{const meld=document.createElement('div');meld.className='shape-group';meld.append(...group.map(id=>shapeTile(id)));hand.append(meld);});line.append(label,hand);return line; }
+    function resolve() { if(state.resolved)return;state.resolved=true;state.played++;const exact=state.waits.length===state.selected.size&&state.waits.every(x=>state.selected.has(x)); if(exact)state.correct++; saveHistory({at:new Date().toISOString(),mode:$('mode').value,hand:[...state.hand],waits:[...state.waits],selected:[...state.selected].sort(sortTiles),correct:exact}); $('played').textContent=state.played;$('correct').textContent=state.correct;$('rate').textContent=Math.round(state.correct/state.played*100)+'%'; document.querySelectorAll('.choice').forEach(el=>{const id=+el.dataset.id;el.disabled=true;el.classList.remove('selected');if(state.waits.includes(id))el.classList.add('correct');else if(state.selected.has(id))el.classList.add('wrong');}); $('message').textContent=exact?'正解！ 完璧です。':'不正解。以下の牌が正しい待ちです。';$('message').className=exact?'ok':'no';$('answer').hidden=true;$('next').hidden=false;const ex=$('explanation');ex.className='explanation show';const title=document.createElement('div');title.textContent='正解の待ちと完成系';const list=document.createElement('div');list.className='shape-list';state.waits.forEach(wait=>{const shape=winningShape(state.hand,wait);if(shape)list.append(shapeLine(wait,shape));});ex.replaceChildren(title,list);setResultScale(); }
+    document.documentElement.dataset.tileStyle='irasutoya';
+    $('answer').addEventListener('click',resolve);$('next').addEventListener('click',fresh);$('newTop').addEventListener('click',fresh);$('mode').addEventListener('change',fresh);$('historyOpen').addEventListener('click',()=>{$('historyPanel').hidden=false;renderHistory();$('historyPanel').scrollIntoView({behavior:'smooth',block:'start'});});$('historyClose').addEventListener('click',()=>{$('historyPanel').hidden=true;});$('incorrectOnly').addEventListener('change',renderHistory);$('historyClear').addEventListener('click',()=>{if(confirm('保存済みの履歴をすべて削除しますか？')){localStorage.removeItem(HISTORY_KEY);renderHistory();}});window.addEventListener('resize',()=>{setHandScale();setResultScale();setHistoryScale();});fresh();
+  </script>
+</body>
+</html>
