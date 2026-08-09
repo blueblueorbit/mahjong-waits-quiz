@@ -95,8 +95,8 @@
     .explanation .tiles { margin-top:10px; }
     .shape-list { display:grid; gap:14px; margin-top:16px; padding:14px 0 5px; border-top:1px solid #bfd5c9; overflow:visible; }
     .shape-line { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; width:100%; }
-    .shape-wait { position:relative; display:flex; align-items:center; gap:6px; margin-right:10px; font-weight:800; color:#17644f; white-space:nowrap; }
-    .shape-wait::after { content:""; position:absolute; right:-5px; top:0; bottom:0; width:2px; background:#87ad9b; }
+    .shape-wait { position:relative; display:flex; align-items:center; gap:6px; margin-right:15px; font-weight:800; color:#17644f; white-space:nowrap; }
+    .shape-wait::after { content:""; position:absolute; right:-18px; top:13px; bottom:0; width:2px; background:#87ad9b; }
     .history-panel { margin-top:20px; padding:25px; background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:0 12px 30px #34403918; }
     .history-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .history-head h2 { margin:0; }
@@ -165,6 +165,7 @@
       .shape-list { margin-right:0; padding-right:0; overflow:visible; }
       .shape-line { gap:2px; min-width:0; }
       .shape-wait { margin-right:8px; }
+      .shape-wait::after { right:-5px; top:0; bottom:0; }
       .shape-hand { gap:2px; }
       .shape-group { gap:0; }
       .shape-group + .shape-group { margin-left:3px; }
@@ -182,7 +183,7 @@
       <div class="score">出題 <strong id="played">0</strong> 問　正解 <strong id="correct">0</strong><br>正答率 <strong id="rate">—</strong>　<button class="secondary" id="historyOpen">履歴</button></div>
     </header>
     <section class="card">
-      <div class="controls"><label class="mode">牌の種類 <select id="mode"><option value="sou">索子のみ</option><option value="souHonor">索子＋字牌</option></select></label><button class="secondary" id="newTop">問題を作り直す</button></div>
+      <div class="controls"><label class="mode">牌の種類 <select id="mode"><option value="sou">索子のみ</option><option value="souHonor">索子＋字牌</option></select></label><label class="mode">難易度 <select id="difficulty"><option value="random">ランダム</option><option value="normal">普通</option><option value="high">高</option></select></label><button class="secondary" id="newTop">問題を作り直す</button></div>
       <div class="question"><h2>この手牌の待ちを、漏れなく選択してください</h2><div id="hand" class="tiles" aria-label="手牌"></div><div class="hand-tools"><p class="hint hand-reorder-hint">PCは牌をドラッグして移動できます。スマホは牌を1回タップして選択後、その牌をドラッグすると、牌と牌の間へ移動できます。</p><button type="button" class="secondary hand-reset" id="resetHand">並びを戻す</button></div></div>
       <div class="answers"><p class="hint">候補牌を選択（複数可）</p><div id="choices" class="answer-grid"></div><div class="actions"><button class="primary" id="answer">回答する</button><button class="secondary" id="next" hidden>次の問題</button><span id="message" aria-live="polite"></span></div><div id="explanation" class="explanation"></div></div>
     </section>
@@ -246,16 +247,19 @@
       return best;
     }
     function randomHand() {
-      const pool=allowed();
-      for(let attempt=0;attempt<2000;attempt++) {
+      const pool=allowed();const difficulty=$('difficulty').value;const high=difficulty==='high';const normal=difficulty==='normal';
+      for(let attempt=0;attempt<(high?12000:2000);attempt++) {
         const c=Array(16).fill(0); const add=id=>{if(c[id]>=4)return false;c[id]++;return true;}; let ok=true;
         for(let m=0;m<4;m++) { const sequence=Math.random()<.55 && pool.some(x=>x<7); if(sequence){const starts=pool.filter(x=>x<7 && pool.includes(x+1)&&pool.includes(x+2)); const s=starts[Math.floor(Math.random()*starts.length)]; ok&&=add(s)&&add(s+1)&&add(s+2); } else {const id=pool[Math.floor(Math.random()*pool.length)]; ok&&=add(id)&&add(id)&&add(id);} }
         const pair=pool[Math.floor(Math.random()*pool.length)]; ok&&=add(pair)&&add(pair); if(!ok) continue;
         const removable=pool.filter(id=>c[id]); const removed=removable[Math.floor(Math.random()*removable.length)]; c[removed]--;
         const hand=[]; c.forEach((n,id)=>{for(let k=0;k<n;k++)hand.push(id)}); const waits=getWaits(hand,pool);
         const includesHonor=$('mode').value!=='sou' ? hand.some(id=>id>8) : true;
-        if(includesHonor && waits.length && (attempt>160 || waits.length>1)) return {hand:hand.sort(sortTiles),waits};
+        const acceptable=high?waits.length>=5:normal?waits.length>0&&waits.length<5&&(attempt>160||waits.length>1):waits.length && (attempt>160 || waits.length>1);
+        if(includesHonor && acceptable) return {hand:hand.sort(sortTiles),waits};
       }
+      if(high&&$('mode').value==='souHonor') return {hand:[4,4,5,5,6,6,6,7,7,7,11,11,11],waits:[3,4,5,6,8]};
+      if(high) return {hand:[0,1,2,4,5,5,5,6,6,6,7,7,7],waits:[3,4,5,6,7]};
       return {hand:[0,1,2,3,4,5,6,7,8,0,1,2,3],waits:[1,4,7]};
     }
     function getWaits(hand,pool) { const c=Array(16).fill(0);hand.forEach(x=>c[x]++); return pool.filter(id=>{if(c[id]>=4)return false;c[id]++;const yes=isWin(c);c[id]--;return yes;}); }
@@ -281,7 +285,7 @@
     function shapeLine(wait, shape) { const line=document.createElement('div');line.className='shape-line';const label=document.createElement('span');label.className='shape-wait';label.append(shapeTile(wait));const parts=[[...shape.pair],...shape.groups.map(group=>[...group])];const target=shape.waitPart?.section==='pair'?parts[0]:parts[(shape.waitPart?.index??0)+1];const index=target.indexOf(wait);if(index!==-1)target.splice(index,1);const hand=document.createElement('div');hand.className='shape-hand';const pair=document.createElement('div');pair.className='shape-group pair';pair.append(...parts[0].map(id=>shapeTile(id)));hand.append(pair);parts.slice(1).forEach(group=>{const meld=document.createElement('div');meld.className='shape-group';meld.append(...group.map(id=>shapeTile(id)));hand.append(meld);});line.append(label,hand);return line; }
     function resolve() { if(state.resolved)return;state.resolved=true;state.played++;const exact=state.waits.length===state.selected.size&&state.waits.every(x=>state.selected.has(x)); if(exact)state.correct++; saveHistory({at:new Date().toISOString(),mode:$('mode').value,hand:[...state.hand],waits:[...state.waits],selected:[...state.selected].sort(sortTiles),correct:exact}); $('played').textContent=state.played;$('correct').textContent=state.correct;$('rate').textContent=Math.round(state.correct/state.played*100)+'%'; document.querySelectorAll('.choice').forEach(el=>{const id=+el.dataset.id;el.disabled=true;el.classList.remove('selected');if(state.waits.includes(id))el.classList.add('correct');else if(state.selected.has(id))el.classList.add('wrong');}); $('message').textContent=exact?'正解！ 完璧です。':'不正解。以下の牌が正しい待ちです。';$('message').className=exact?'ok':'no';$('answer').hidden=true;$('next').hidden=false;const ex=$('explanation');ex.className='explanation show';const title=document.createElement('div');title.textContent='正解の待ちと完成系';const list=document.createElement('div');list.className='shape-list';state.waits.forEach(wait=>{const shape=winningShape(state.hand,wait);if(shape)list.append(shapeLine(wait,shape));});ex.replaceChildren(title,list);setResultScale(); }
     document.documentElement.dataset.tileStyle='irasutoya';
-    $('answer').addEventListener('click',resolve);$('next').addEventListener('click',fresh);$('newTop').addEventListener('click',fresh);$('resetHand').addEventListener('pointerup',event=>{if(event.pointerType==='touch'){event.preventDefault();resetHandOrder();}});$('resetHand').addEventListener('click',resetHandOrder);$('mode').addEventListener('change',fresh);$('historyOpen').addEventListener('click',()=>{$('historyPanel').hidden=false;renderHistory();$('historyPanel').scrollIntoView({behavior:'smooth',block:'start'});});$('historyClose').addEventListener('click',()=>{$('historyPanel').hidden=true;});$('incorrectOnly').addEventListener('change',renderHistory);$('historyClear').addEventListener('click',()=>{if(confirm('保存済みの履歴をすべて削除しますか？')){localStorage.removeItem(HISTORY_KEY);renderHistory();}});window.addEventListener('resize',()=>{setHandScale();setResultScale();setHistoryScale();});fresh();
+    $('answer').addEventListener('click',resolve);$('next').addEventListener('click',fresh);$('newTop').addEventListener('click',fresh);$('resetHand').addEventListener('pointerup',event=>{if(event.pointerType==='touch'){event.preventDefault();resetHandOrder();}});$('resetHand').addEventListener('click',resetHandOrder);$('mode').addEventListener('change',fresh);$('difficulty').addEventListener('change',fresh);$('historyOpen').addEventListener('click',()=>{$('historyPanel').hidden=false;renderHistory();$('historyPanel').scrollIntoView({behavior:'smooth',block:'start'});});$('historyClose').addEventListener('click',()=>{$('historyPanel').hidden=true;});$('incorrectOnly').addEventListener('change',renderHistory);$('historyClear').addEventListener('click',()=>{if(confirm('保存済みの履歴をすべて削除しますか？')){localStorage.removeItem(HISTORY_KEY);renderHistory();}});window.addEventListener('resize',()=>{setHandScale();setResultScale();setHistoryScale();});fresh();
   </script>
 </body>
 </html>
