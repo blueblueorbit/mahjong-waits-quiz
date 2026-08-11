@@ -17,6 +17,21 @@
     #historyOpen { padding:4px 9px; min-height:0; margin-left:4px; font-size:12px; border-radius:7px; }
     .card { background:var(--panel); border:1px solid var(--line); border-radius:20px; box-shadow:0 12px 30px #34403918; padding:clamp(20px,4vw,38px); }
     .controls { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:13px; border-bottom:1px solid var(--line); padding-bottom:20px; }
+    .question-head { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:17px; }
+    .question-head h2 { margin:0; }
+    .mobile-title-break { display:none; }
+    .share-button { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; min-height:0; padding:7px 10px; font-size:13px; }
+    .share-button svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; }
+    .share-status { position:absolute; right:0; top:calc(100% + 1px); min-height:16px; margin:0; color:#17644f; font-size:12px; text-align:right; }
+    .share-sheet[hidden] { display:none; }
+    .share-sheet { position:fixed; z-index:20; inset:0; display:flex; align-items:flex-end; justify-content:center; padding:16px; background:#17242966; }
+    .share-sheet-panel { width:min(100%,430px); padding:20px; border-radius:18px; background:#fffdf7; box-shadow:0 16px 38px #17242955; }
+    .share-sheet-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .share-sheet-head h2 { margin:0; font-size:18px; }
+    .share-close { padding:5px 10px; min-height:0; font-size:13px; }
+    .share-sheet p { margin:10px 0; color:#65716e; font-size:13px; }
+    .share-link { width:100%; padding:9px; border:1px solid #b9c4be; border-radius:8px; background:#fff; color:#34423e; font:12px/1.4 ui-monospace,SFMono-Regular,monospace; }
+    .share-copy { width:100%; margin-top:12px; }
     .mode { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; }
     select { border:1px solid #aeb7ae; background:#fff; border-radius:8px; padding:9px 30px 9px 10px; color:var(--ink); font:inherit; }
     .question { padding:27px 0 23px; }
@@ -88,6 +103,7 @@
     .primary { background:var(--green); color:#fff; box-shadow:0 4px 0 #084c40; }
     .primary:active { transform:translateY(3px); box-shadow:0 1px 0 #084c40; }
     .secondary { background:#e9e4d7; color:var(--ink); }
+    .secondary.share-button { background:#d9ebe5; color:#17644f; }
     #message { font-weight:800; font-size:15px; }
     #message.ok { color:#197654; } #message.no { color:var(--red); }
     .explanation { display:none; margin-top:23px; padding:17px 19px; border-radius:11px; background:#edf4ef; border-left:5px solid var(--green); line-height:1.7; }
@@ -127,6 +143,13 @@
       header { align-items:flex-start; flex-direction:column; margin-bottom:16px; }
       .card { padding:18px 14px; border-radius:15px; }
       .controls { align-items:stretch; flex-direction:column; gap:10px; padding-bottom:16px; }
+      .question-head { align-items:flex-start; gap:8px; margin-bottom:12px; }
+      .question-head h2 { margin:0; }
+      .mobile-title-break { display:block; }
+      .share-button { min-height:36px; padding:7px 9px; font-size:12px; }
+      .question-head { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+      .question-head h2 { min-width:0; }
+      .share-status { position:static; grid-column:1 / -1; width:100%; min-height:0; margin-top:-5px; text-align:right; }
       .mode { justify-content:space-between; }
       .mode select { width:67%; min-height:42px; }
       #newTop { width:100%; min-height:44px; }
@@ -187,7 +210,7 @@
     </header>
     <section class="card">
       <div class="controls"><label class="mode">牌の種類 <select id="mode"><option value="sou">索子のみ</option><option value="souHonor">索子＋字牌</option></select></label><label class="mode">難易度 <select id="difficulty"><option value="random">ランダム</option><option value="normal">普通</option><option value="high">高</option></select></label><button class="secondary" id="newTop">問題を作り直す</button></div>
-      <div class="question"><h2>この手牌の待ちを、漏れなく選択してください</h2><div id="hand" class="tiles" aria-label="手牌"></div><div class="hand-tools"><p class="hint hand-reorder-hint">PCは牌をドラッグして移動できます。スマホは牌を1回タップして選択後、その牌をドラッグすると、牌と牌の間へ移動できます。</p><button type="button" class="secondary hand-reset" id="resetHand">並びを戻す</button></div></div>
+      <div class="question"><div class="question-head"><h2>この手牌の待ちを<br class="mobile-title-break">漏れなく選択してください</h2><button type="button" class="secondary share-button" id="shareQuestion" aria-label="問題を共有"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.7 6.8-4.4M8.6 13.3l6.8 4.4"></path></svg><span>問題を共有</span></button><p class="share-status" id="shareStatus" aria-live="polite"></p></div><div id="hand" class="tiles" aria-label="手牌"></div><div class="hand-tools"><p class="hint hand-reorder-hint">PCは牌をドラッグして移動できます。スマホは牌を1回タップして選択後、その牌をドラッグすると、牌と牌の間へ移動できます。</p><button type="button" class="secondary hand-reset" id="resetHand">並びを戻す</button></div></div>
       <div class="answers"><p class="hint">候補牌を選択（複数可）</p><div id="choices" class="answer-grid"></div><div class="actions"><button class="primary" id="answer">回答する</button><button class="secondary" id="next" hidden>次の問題</button><span id="message" aria-live="polite"></span></div><div id="explanation" class="explanation"></div></div>
     </section>
     <section class="history-panel" id="historyPanel" hidden>
@@ -196,6 +219,14 @@
     </section>
     <footer>和了形は「4面子1雀頭」で判定します。役の有無は判定対象外です。<br>麻雀牌イラスト：<a href="https://www.irasutoya.com/2017/02/blog-post_8.html" target="_blank" rel="noopener">いらすとや</a></footer>
   </main>
+  <div class="share-sheet" id="shareSheet" hidden>
+    <section class="share-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="shareSheetTitle">
+      <div class="share-sheet-head"><h2 id="shareSheetTitle">問題を共有</h2><button type="button" class="secondary share-close" id="shareClose">閉じる</button></div>
+      <p>共有リンクをコピーして送れます。</p>
+      <input class="share-link" id="shareLink" type="text" readonly aria-label="共有リンク">
+      <button type="button" class="primary share-copy" id="shareCopy">リンクをコピー</button>
+    </section>
+  </div>
   <script>
     const labels = ['1索','2索','3索','4索','5索','6索','7索','8索','9索','東','南','西','北','白','發','中'];
     const chars = ['','','','','','','','','','東','南','西','北','白','發','中'];
@@ -282,13 +313,21 @@
     function renderHand() { const hand=$('hand');hand.replaceChildren(...state.hand.map((id,index)=>{const el=tile(id);el.classList.add('hand-tile');el.dataset.handIndex=index;el.draggable=!state.resolved&&matchMedia('(pointer:fine)').matches;if(state.handSelected===index)el.classList.add('hand-selected');el.addEventListener('click',()=>{if(state.resolved||handDrag.suppressClick){handDrag.suppressClick=false;return;}if(state.handSelected===null){state.handSelected=index;renderHand();}else moveHandTile(state.handSelected,index);});el.addEventListener('pointerdown',event=>{if(state.resolved||event.pointerType==='mouse'||state.handSelected!==index)return;handDrag.index=index;handDrag.startX=event.clientX;handDrag.startY=event.clientY;handDrag.moved=false;handDrag.active=true;el.setPointerCapture?.(event.pointerId);el.classList.add('dragging');});el.addEventListener('pointermove',event=>{if(handDrag.index!==index||!handDrag.active)return;if(Math.hypot(event.clientX-handDrag.startX,event.clientY-handDrag.startY)>8){handDrag.moved=true;showInsertionGuide(insertionIndex(event.clientX));}});el.addEventListener('pointerup',event=>{if(handDrag.index!==index)return;const moved=handDrag.moved;const to=moved?insertionIndex(event.clientX):index;resetHandDrag();if(moved){handDrag.suppressClick=true;moveHandTile(index,to);}});el.addEventListener('pointercancel',resetHandDrag);el.addEventListener('dragstart',event=>{if(state.resolved){event.preventDefault();return;}handDrag.index=index;el.classList.add('dragging');event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',String(index));});el.addEventListener('dragover',event=>{event.preventDefault();event.dataTransfer.dropEffect='move';showInsertionGuide(insertionIndex(event.clientX));});el.addEventListener('drop',event=>{event.preventDefault();const from=Number(event.dataTransfer.getData('text/plain'));const to=insertionIndex(event.clientX);resetHandDrag();moveHandTile(from,to);});el.addEventListener('dragend',resetHandDrag);return el;}));setHandScale(); }
     function render() { renderHand();const row=document.createElement('div');row.className='choice-row';row.append(...candidateTiles().map(id=>{const el=tile(id,true);el.addEventListener('click',()=>choose(id,el));return el;}));$('choices').replaceChildren(row); setHandScale();$('message').textContent='';$('message').className='';$('explanation').className='explanation';$('answer').hidden=false;$('next').hidden=true; }
     function choose(id,el) { if(state.resolved)return; state.selected.has(id)?state.selected.delete(id):state.selected.add(id);el.classList.toggle('selected',state.selected.has(id)); }
-    function fresh() { const q=randomHand();state.hand=q.hand;state.originalHand=q.hand.slice();state.waits=q.waits;state.selected=new Set();state.resolved=false;state.handSelected=null;render(); }
+    function applyQuestion(q) { $('mode').value=q.mode;$('difficulty').value=q.difficulty;state.hand=q.hand.slice();state.originalHand=q.hand.slice();state.waits=q.waits;state.selected=new Set();state.resolved=false;state.handSelected=null;render(); }
+    function sharedQuestionFromHash() { const params=new URLSearchParams(location.hash.slice(1));const code=params.get('q');const mode=params.get('m');const difficulty=params.get('d');if(!/^[0-9a-f]{13}$/i.test(code||'')||!['sou','souHonor'].includes(mode)||!['random','normal','high'].includes(difficulty))return null;const hand=[...code].map(char=>parseInt(char,16));const pool=mode==='sou'?[0,1,2,3,4,5,6,7,8]:[...Array(16).keys()];const counts=Array(16).fill(0);hand.forEach(id=>counts[id]++);if(!hand.every(id=>pool.includes(id))||counts.some(count=>count>4)||(mode==='souHonor'&&!hand.some(id=>id>8)))return null;const waits=getWaits(hand,pool);if(!waits.length||(difficulty==='high'&&waits.length<5)||(difficulty==='normal'&&waits.length>=5))return null;return {hand,waits,mode,difficulty}; }
+    function clearSharedHash() { if(location.hash)history.replaceState(null,'',location.pathname+location.search); }
+    function fresh(clearHash=true) { if(clearHash)clearSharedHash();const q=randomHand();applyQuestion({hand:q.hand,waits:q.waits,mode:$('mode').value,difficulty:$('difficulty').value});$('shareStatus').textContent=''; }
+    function shareLinkForQuestion() { const params=new URLSearchParams({q:state.hand.map(id=>id.toString(16)).join(''),m:$('mode').value,d:$('difficulty').value});return `${location.href.split('#')[0]}#${params}`; }
+    async function copyShareLink(link) { try { await navigator.clipboard.writeText(link);return true; } catch { const input=$('shareLink');input.value=link;input.focus();input.select();return document.execCommand('copy'); } }
+    function openShareSheet(link) { $('shareLink').value=link;$('shareSheet').hidden=false;$('shareCopy').focus(); }
+    function closeShareSheet() { $('shareSheet').hidden=true;$('shareQuestion').focus(); }
+    async function shareQuestion() { const link=shareLinkForQuestion();const mobile=matchMedia('(max-width:580px)').matches;if(mobile&&navigator.share){try { await navigator.share({title:'待ち当て麻雀クイズ',text:'この問題に挑戦しよう！',url:link});$('shareStatus').textContent='共有メニューを開きました。';return;} catch(error) { if(error?.name==='AbortError')return; }}if(mobile){openShareSheet(link);return;}if(await copyShareLink(link))$('shareStatus').textContent='共有リンクをコピーしました。';else openShareSheet(link); }
     function shapeTile(id) { const el=tile(id);el.classList.add('shape-tile');return el; }
     function setResultScale() { const list=document.querySelector('.shape-list');if(!list)return;document.querySelectorAll('.shape-line').forEach(line=>{if(window.innerWidth>580){line.style.removeProperty('--result-tile-width');line.style.removeProperty('--result-tile-height');line.style.removeProperty('--result-tile-scale');return;}const tileWidth=Math.max(12,(list.clientWidth-38)/14);line.style.setProperty('--result-tile-width',tileWidth+'px');line.style.setProperty('--result-tile-height',(tileWidth*65/45.14)+'px');line.style.setProperty('--result-tile-scale',tileWidth/45.14);}); }
     function shapeLine(wait, shape) { const line=document.createElement('div');line.className='shape-line';const label=document.createElement('span');label.className='shape-wait';label.append(shapeTile(wait));const parts=[[...shape.pair],...shape.groups.map(group=>[...group])];const target=shape.waitPart?.section==='pair'?parts[0]:parts[(shape.waitPart?.index??0)+1];const index=target.indexOf(wait);if(index!==-1)target.splice(index,1);const hand=document.createElement('div');hand.className='shape-hand';const pair=document.createElement('div');pair.className='shape-group pair';pair.append(...parts[0].map(id=>shapeTile(id)));hand.append(pair);parts.slice(1).forEach(group=>{const meld=document.createElement('div');meld.className='shape-group';meld.append(...group.map(id=>shapeTile(id)));hand.append(meld);});line.append(label,hand);return line; }
     function resolve() { if(state.resolved)return;state.resolved=true;state.played++;const exact=state.waits.length===state.selected.size&&state.waits.every(x=>state.selected.has(x)); if(exact)state.correct++; saveHistory({at:new Date().toISOString(),mode:$('mode').value,difficulty:$('difficulty').value,hand:[...state.hand],waits:[...state.waits],selected:[...state.selected].sort(sortTiles),correct:exact}); $('played').textContent=state.played;$('correct').textContent=state.correct;$('rate').textContent=Math.round(state.correct/state.played*100)+'%'; document.querySelectorAll('.choice').forEach(el=>{const id=+el.dataset.id;el.disabled=true;el.classList.remove('selected');if(state.waits.includes(id))el.classList.add('correct');else if(state.selected.has(id))el.classList.add('wrong');}); $('message').textContent=exact?'正解！ 完璧です。':'不正解。以下の牌が正しい待ちです。';$('message').className=exact?'ok':'no';$('answer').hidden=true;$('next').hidden=false;const ex=$('explanation');ex.className='explanation show';const title=document.createElement('div');title.textContent='正解の待ちと完成系';const list=document.createElement('div');list.className='shape-list';state.waits.forEach(wait=>{const shape=winningShape(state.hand,wait);if(shape)list.append(shapeLine(wait,shape));});ex.replaceChildren(title,list);setResultScale(); }
     document.documentElement.dataset.tileStyle='irasutoya';
-    $('answer').addEventListener('click',resolve);$('next').addEventListener('click',fresh);$('newTop').addEventListener('click',fresh);$('resetHand').addEventListener('pointerup',event=>{if(event.pointerType==='touch'){event.preventDefault();resetHandOrder();}});$('resetHand').addEventListener('click',resetHandOrder);$('mode').addEventListener('change',fresh);$('difficulty').addEventListener('change',fresh);$('historyOpen').addEventListener('click',()=>{$('historyPanel').hidden=false;renderHistory();$('historyPanel').scrollIntoView({behavior:'smooth',block:'start'});});$('historyClose').addEventListener('click',()=>{$('historyPanel').hidden=true;});$('incorrectOnly').addEventListener('change',renderHistory);$('historyClear').addEventListener('click',()=>{if(confirm('保存済みの履歴をすべて削除しますか？')){localStorage.removeItem(HISTORY_KEY);renderHistory();}});window.addEventListener('resize',()=>{setHandScale();setResultScale();setHistoryScale();});fresh();
+    $('answer').addEventListener('click',resolve);$('next').addEventListener('click',fresh);$('newTop').addEventListener('click',fresh);$('shareQuestion').addEventListener('click',shareQuestion);$('shareCopy').addEventListener('click',async()=>{if(await copyShareLink($('shareLink').value)){$('shareStatus').textContent='共有リンクをコピーしました。';closeShareSheet();}});$('shareClose').addEventListener('click',closeShareSheet);$('shareSheet').addEventListener('click',event=>{if(event.target===$('shareSheet'))closeShareSheet();});$('resetHand').addEventListener('pointerup',event=>{if(event.pointerType==='touch'){event.preventDefault();resetHandOrder();}});$('resetHand').addEventListener('click',resetHandOrder);$('mode').addEventListener('change',fresh);$('difficulty').addEventListener('change',fresh);$('historyOpen').addEventListener('click',()=>{$('historyPanel').hidden=false;renderHistory();$('historyPanel').scrollIntoView({behavior:'smooth',block:'start'});});$('historyClose').addEventListener('click',()=>{$('historyPanel').hidden=true;});$('incorrectOnly').addEventListener('change',renderHistory);$('historyClear').addEventListener('click',()=>{if(confirm('保存済みの履歴をすべて削除しますか？')){localStorage.removeItem(HISTORY_KEY);renderHistory();}});window.addEventListener('resize',()=>{setHandScale();setResultScale();setHistoryScale();});const sharedQuestion=sharedQuestionFromHash();if(sharedQuestion)applyQuestion(sharedQuestion);else fresh(false);
   </script>
 </body>
 </html>
